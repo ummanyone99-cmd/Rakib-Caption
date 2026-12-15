@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>মনের কথা ক্যাপশন</title><meta name="theme-color" content="#101010">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Alkatra&family=Anek+Bangla&family=Atma&family=Baloo+Da+2&family=Galada&family=Hind+Siliguri:wght@400;700&family=Mina&family=Noto+Sans+Bengali&family=Noto+Serif+Bengali&family=Tiro+Bangla&display=swap" rel="stylesheet">
+<style>:root{--bg:#ececec;--card:#fafafa;--fg:#141414;--mute:#666;--line:#d4d4d4;--accent:#d92d3a;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#101010;--card:#1b1b1b;--fg:#eee;--mute:#9a9a9a;--line:#333;--accent:#ff5661;--on:#190306;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Hind Siliguri",sans-serif}
+.app{max-width:480px;margin:0 auto;padding:16px 16px 96px}
+h1{margin:0 0 10px;font-size:25px}h2{font-size:18px;margin:18px 0 6px}
+input:not([type=range]):not([type=checkbox]):not([type=color]),textarea,select{width:100%;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+button,.file{font:inherit;cursor:pointer;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 14px;display:inline-block;position:relative}
+button:disabled{opacity:.4}
+button[aria-pressed="true"],.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.file input{position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;pointer-events:none}.file:focus-within,:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.card{background:var(--card);border-left:3px solid var(--accent);padding:12px 14px;margin-bottom:10px}.card.used{opacity:.55}
+.card p{margin:0 0 8px;white-space:pre-line;font-size:18px;overflow-wrap:anywhere}
+small,.note{color:var(--mute)}small{margin-right:auto}
+canvas{display:block;width:100%;max-width:340px;margin:0 auto;aspect-ratio:9/16;touch-action:none;cursor:move;border:1px solid var(--line)}
+#out img{display:block;max-width:240px;margin:8px auto}
+label{display:block;margin-top:8px}details{border-top:1px solid var(--line);padding:6px 0}summary{cursor:pointer;font-weight:700;padding:6px 0}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:10px 6px calc(10px + env(safe-area-inset-bottom,0px))}
+</style></head><body>
+<div class="app">
+<h1>মনের কথা</h1>
+<section id="s0">
+<input id="q" type="search" placeholder="ক্যাপশন খুঁজুন" aria-label="ক্যাপশন খুঁজুন">
+<div class="row" id="chips"></div>
+<div class="row"><button id="rnd">🎲 র‍্যান্ডম একটা</button><small id="cnt"></small></div>
+<div id="list"></div>
+</section>
+
+<section id="s1" hidden>
+<canvas id="cv" width="1080" height="1920" aria-label="ছবির প্রিভিউ"></canvas>
+<div class="row"><label class="file main">ছবি বাছুন (একাধিক চলবে)<input id="photo" type="file" accept="image/*" multiple></label>
+<button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="orig">চেপে ধরে আসল ছবি</button></div>
+<div class="row" id="pager" hidden><button id="prev">◀</button><small id="pcount"></small><button id="next">▶</button></div>
+<div class="row"><small>টানবেন যেটা:</small><div class="row" id="target" style="margin:0"></div></div>
+<p class="note">এক আঙুলে টানলে সরবে, দুই আঙুলে ছবি বড়-ছোট হবে।</p>
+<details open><summary>ছবির স্টাইল</summary><div id="c_img"></div></details>
+<details><summary>প্রথম লেখা</summary><label>ক্যাপশন<textarea id="cap" rows="3"></textarea></label><div id="c_txt"></div></details>
+<details><summary>দ্বিতীয় লেখা (যেমন Move on?)</summary><label>ক্যাপশন<textarea id="cap2" rows="2"></textarea></label></details>
+<details><summary>ফন্ট</summary><label>ফন্ট<select id="font"></select></label>
+<div class="row"><label class="file">ফন্ট ফাইল যোগ করুন<input id="ff" type="file" accept=".ttf,.otf,.woff,.woff2" multiple></label><small id="fmsg"></small></div>
+<p class="note">স্ক্রিনশটের ফন্টগুলো আলাদা মালিকের, তাই আগে থেকে দেওয়া নেই। অফিসিয়াল সাইট থেকে Unicode (.ttf/.otf) ফাইল নামিয়ে এখানে যোগ করুন, অ্যাপ মনে রাখবে।</p></details>
+<details><summary>সিগনেচার ও ওয়াটারমার্ক</summary><div id="c_sig"></div>
+<div class="row"><button id="tpl">সিগনেচার সেভ</button><button id="tpl2">সিগনেচার লোড</button><small id="tmsg"></small></div></details>
+<div class="row"><button class="main" id="savep">ছবি সেভ</button><button id="share">শেয়ার</button><button id="saveall" hidden>সব ছবি সেভ</button><button id="savet">শুধু লেখা (স্বচ্ছ PNG)</button><button id="draft">খসড়া সেভ</button></div>
+<div id="out" aria-live="polite"></div>
+</section>
+
+<section id="s2" hidden><div id="poses"></div></section>
+
+<section id="s3" hidden>
+<h2>নিজের ক্যাপশন</h2>
+<textarea id="mine" rows="3" aria-label="নিজের ক্যাপশন"></textarea>
+<div class="row"><select id="mcat" aria-label="ক্যাটাগরি" style="width:auto"></select><button class="main" id="add">যোগ করুন</button><small id="amsg"></small></div>
+<h2>AI</h2>
+<input id="key" type="password" placeholder="Anthropic API Key (sk-ant-...)" autocomplete="off" aria-label="API Key">
+<div class="row"><button id="savekey">Key সেভ</button><button id="clearkey">মুছুন</button><small id="kmsg"></small></div>
+<p class="note">Key শুধু এই ফোনেই থাকে। কারও সাথে অ্যাপ বা ফোন শেয়ার করলে আগে মুছে দিন। ব্যবহারের টাকা আপনার অ্যাকাউন্ট থেকে কাটে।</p>
+<input id="topic" placeholder="কী নিয়ে? যেমন: বন্ধুত্ব" aria-label="বিষয়">
+<div class="row"><button class="main" id="gen">AI দিয়ে ৫টা বানাও</button>
+<label class="file">স্ক্রিনশট থেকে লেখা পড়ো<input id="shot" type="file" accept="image/*"></label>
+<button id="photocap">এডিটরের ছবি দেখে সাজেস্ট</button></div>
+<div id="res" aria-live="polite"></div>
+<h2>ব্যাকআপ</h2>
+<div class="row"><button id="exp">ফাইলে সেভ</button><label class="file">ফাইল থেকে ফেরত আনুন<input id="imp" type="file" accept=".json"></label><small id="bmsg"></small></div>
+</section>
+</div>
+<nav id="nav"></nav>
+
+<script>
+const CATS=["বিচ্ছেদ","ভালোবাসা","বন্ধুত্ব","জীবন","একাকীত্ব","অপেক্ষা"];
+const RAW=[
+[0,"কিছু মানুষ চলে যায়,\nঅভ্যাসটা থেকে যায়-/💔🕊️"],[0,"তুমি নেই, তবু ফোনটা বাজলে\nআগে তোমার নামটাই খুঁজি-/😅❤️‍🩹"],[0,"ভুলে গেছি বলি ঠিকই,\nমনে রাখার কথাটা কাউকে বলি না-/🖤🕊️"],
+[0,"শেষ দেখাটা জানলে\nআরেকটু তাকিয়ে থাকতাম-/🥀🕊️"],[0,"তুমি ফিরে এলে হয়তো জায়গা পাবে,\nকিন্তু আগের মতো আমি আর পাবে না-/🖤"],[0,"হারিয়ে ফেলার চেয়েও কষ্টের\nহলো হারানোর পরও খুঁজে যাওয়া-/💔"],
+[0,"একটা সময় তোমার কথায়\nআমার দিন শুরু হতো-/🥀🕊️"],[0,"সবাই বলে সময়ে সব ঠিক হয়,\nআমি শুধু সময়টা খুঁজছি-/😅❤️‍🩹"],[0,"যার জন্য সব ছাড়তে পারতাম,\nসে-ই আমাকে ছেড়ে গেল-/💔🕊️"],
+[0,"তোমার নামটা আর বলি না,\nশুধু বুকের ভেতরে বয়ে বেড়াই-/🖤"],[0,"যে চলে গেছে তাকে থামানো যায় না,\nযায় শুধু শান্ত হয়ে মেনে নেওয়া-/🕊️"],[0,"ভালো থেকো বলাটা সহজ,\nনিজে ভালো থাকাটা কঠিন-/😌❤️‍🩹"],
+[0,"কিছু গল্পের শেষ থাকে না,\nশুধু পাতা উল্টে যায়-/🥀"],[0,"হাত ছেড়ে দেওয়া সহজ ছিল,\nমন ছাড়তে পারিনি-/💔🕊️"],[0,"তোমাকে ভুলতে গিয়ে বুঝলাম,\nভুলে যাওয়া মনের কাজ না-/🖤🥀"],
+[1,"তোমার সাথে চুপ করে থাকাটাও\nআমার কাছে একটা গল্প-/😌❤️"],[1,"হাজার মানুষের ভিড়ে\nচোখ শুধু একজনকেই চেনে-/🫶❤️"],[1,"তুমি হাসলে আমার\nদিনটা ঠিক হয়ে যায়-/😊❤️"],
+[1,"ভালোবাসা বড় কথায় না,\nছোট যত্নে বোঝা যায়-/🫶🌿"],[1,"তোমার পাশে বসে থাকলে\nসময়টা একটু ধীরে চলে-/😌🤍"],[1,"আমি বেশি কিছু চাই না,\nশুধু তুমি পাশে থাকো-/🥹❤️"],
+[1,"একজন মানুষ আছে,\nযার নামে আমার মুখে হাসি আসে-/😊🤍"],[1,"তোমাকে পাওয়া মানে\nনিজের ঘরে ফেরা-/🫶❤️"],[1,"ভালোবাসি কথাটা না বললেও\nতোমার খোঁজটা রোজ নিই-/🥹🌿"],
+[1,"তুমি আমার সেই শান্তি,\nযা কোথাও খুঁজে পাইনি-/😌❤️"],[1,"চাঁদের আলোয়ও তোমাকেই\nসবচেয়ে সুন্দর লাগে-/🌙🤍"],[1,"তোমার হাতটা ধরে থাকলে\nসব পথ ছোট মনে হয়-/🫶❤️"],
+[1,"যত্ন করে ভালোবাসলে\nমানুষ কখনো হারায় না-/🥹❤️‍🩹"],[1,"তুমি আমার সব এলোমেলো\nভাবনার একমাত্র গুছানো জায়গা-/😌🤍"],[1,"তোমাকে দেখার পর\nআর কিছু দেখার ইচ্ছে হয়নি-/😊❤️"],
+[2,"যে বন্ধু চা খাওয়ায় না,\nসে-ও বিপদে ঠিকই পাশে থাকে-/😆🤝"],[2,"দেখা কম হয়,\nটান কিন্তু আগের মতোই-/🤝🖤"],[2,"সত্যিকারের বন্ধু সেই,\nযে না বললেও বুঝে নেয়-/🫶🤝"],
+[2,"আমার সব পাগলামির\nপ্রথম সাক্ষী তুই-/😆🤝"],[2,"ভিড় বাড়লেও বন্ধু বাড়ে না,\nযারা আছে তারাই আসল-/🤝🌿"],[2,"কিছু বন্ধুত্ব রক্তের সম্পর্কের\nচেয়েও বেশি আপন-/🫶🤍"],
+[2,"তুই পাশে থাকলে\nপৃথিবীটা ছোট লাগে-/😆🤝"],[2,"একসাথে হাসার মানুষ অনেক,\nএকসাথে কাঁদার মানুষ খুব কম-/🥹🤝"],[2,"বন্ধু মানে এমন একজন,\nযার কাছে মুখোশ পরতে হয় না-/😌🤝"],
+[2,"দূরে গেলেও দূরের হয় না,\nকিছু বন্ধুত্ব এমনই-/🤝🕊️"],[2,"পুরোনো বন্ধুর একটা মেসেজেই\nমন ভালো হয়ে যায়-/😊🤝"],[2,"ঝগড়া হয়, অভিমানও হয়,\nতবু ছেড়ে যাওয়া হয় না-/😆🫶"],
+[3,"ধীরে হাঁটলেও চলবে,\nথেমে না গেলেই হলো-/🙂🌿"],[3,"আজকের খারাপ দিনটা\nপুরো জীবনটা না-/😊🕊️"],[3,"সবাইকে খুশি করতে গিয়ে\nনিজেকেই হারিয়ে ফেলেছি-/😅🖤"],
+[3,"সময় সবচেয়ে বড় শিক্ষক,\nতবে পরীক্ষাটা আগে নেয়-/🙂🌿"],[3,"যা হারিয়ে গেছে তার জন্য কাঁদো,\nকিন্তু যা আছে তাকে ভুলো না-/😌🕊️"],[3,"কষ্টগুলো একদিন গল্প হবে,\nআজ শুধু সহ্য করতে হবে-/🙂🖤"],
+[3,"নীরবতা অনেক সময়\nসবচেয়ে জোরালো উত্তর-/😌🕊️"],[3,"আমি পড়ে গেছি অনেকবার,\nউঠেছিও ততবার-/🙂💪"],[3,"মানুষ বদলায় না,\nশুধু আসল রূপটা সময়ে বের হয়-/😅🖤"],
+[3,"দেরি হলেও ঠিক পথেই আছি,\nএটাই শান্তির কথা-/🙂🌿"],[3,"জীবনটা আসলে ছোট,\nরাগ-অভিমান জমিয়ে লাভ নেই-/😌🕊️"],[3,"সব প্রশ্নের উত্তর নেই,\nকিছু প্রশ্ন নিয়েই বাঁচতে হয়-/🙂🖤"],
+[4,"ভিড়ের মধ্যেও কিছু মানুষ\nভীষণ একা থাকে-/🖤🕊️"],[4,"রাত যত গভীর হয়,\nমনের কথা তত জোরে বাজে-/🌙🖤"],[4,"একা থাকতে শিখে গেছি,\nতবু মাঝে মাঝে কেউ লাগে-/😅🕊️"],
+[4,"কারো সাথে কথা না বলে\nসারাদিন কেটে গেলে বোঝা যায় একাকীত্ব কী-/🖤"],[4,"আমার হাসিটা সবাই দেখে,\nভেতরটা কেউ দেখে না-/🙂🖤"],[4,"ঘুম আসে না,\nতবু কারো খোঁজ নেই-/🌙🕊️"],
+[4,"নিজের সাথে কথা বলাটাই\nআজকাল সবচেয়ে সহজ-/😌🖤"],[4,"সবাই আছে বলে মনে হয়,\nআসলে কেউ নেই-/🥀🕊️"],[4,"ভালো আছি বলাটা\nসবচেয়ে বড় মিথ্যা-/😅🖤"],
+[4,"আমার নীরবতার ভেতরে\nঅনেক না-বলা কথা জমে আছে-/🖤🕊️"],[4,"জানালার ধারে বসে থাকি,\nযদি কেউ ফিরে আসে-/🌙🥀"],[4,"কান্না লুকাতে হাসতে শিখেছি,\nসেটাই আমার সবচেয়ে বড় অভিনয়-/😅🖤"],
+[5,"তুমি আসবে না জানি,\nতবু দরজাটা খোলা রাখি-/🥀🕊️"],[5,"অপেক্ষা সবচেয়ে সুন্দর কষ্ট,\nযদি শেষে কেউ থাকে-/🙂❤️"],[5,"প্রতিদিন ভাবি আজ হয়তো আসবে,\nপ্রতিদিনই ভুল ভাঙে-/😅🖤"],
+[5,"তোমার ফেরার পথের\nসব আলো আমি জ্বালিয়ে রেখেছি-/🕊️❤️"],[5,"কিছু মানুষের জন্য\nসারাজীবনও অপেক্ষা করা যায়-/😌🥀"],[5,"বৃষ্টি এলেই তোমার কথা মনে পড়ে,\nআর আমি জানালা খুলি-/🌧️🖤"],
+[5,"সময় বদলায়,\nতোমার জন্য অপেক্ষাটা বদলায় না-/🥀🕊️"],[5,"যদি কখনো ফিরে আসো,\nআমাকে ঠিক আগের জায়গাতেই পাবে-/🙂❤️‍🩹"],[5,"তোমার একটা মেসেজের জন্য\nআমি এখনো ফোন হাতে বসে আছি-/😅🖤"],
+[5,"অপেক্ষার শেষে যদি তুমি না থাকো,\nতবু আমি অপেক্ষাটাই ভালোবাসব-/🕊️❤️"]
+];
+
+const $=id=>document.getElementById(id);
+const el=(t,x,p,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;p&&p.append(e);return e};
+const btn=(t,p,f,on)=>{const b=el("button",t,p);b.type="button";if(on!=null)b.setAttribute("aria-pressed",on);b.onclick=f;return b};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const base=RAW.map((c,i)=>({id:"b"+i,c:c[0],t:c[1]}));
+let fav=load("fav",[]),mine=load("mine",[]),used=load("used",[]),cat=-1;
+const norm=s=>s.replace(/\s+/g,"").normalize();
+const findCap=t=>[...mine,...base].find(x=>norm(x.t)===norm(t));
+
+function copy(t,b){const f=()=>b.textContent="লেখা চেপে ধরে কপি করুন";try{navigator.clipboard.writeText(t).then(()=>b.textContent="কপি হয়েছে",f)}catch{f()}}
+function list(){
+ $("chips").replaceChildren();
+ ["সব",...CATS,"♥ পছন্দ","অব্যবহৃত"].forEach((n,i)=>btn(n,$("chips"),()=>{cat=i-1;list()},cat===i-1));
+ const q=$("q").value.trim().normalize(),box=$("list");box.replaceChildren();
+ const A=CATS.length,items=[...mine,...base].filter(x=>(cat<0||(cat===A?fav.includes(x.id):cat===A+1?!used.includes(x.id):x.c===cat))&&x.t.normalize().includes(q));
+ $("cnt").textContent=items.length+"টা ক্যাপশন";
+ if(!items.length)el("p",cat===A&&!q?"ক্যাপশনের ♡ চাপলে এখানে জমা হবে।":"কিছু পাওয়া যায়নি।",box,"note");
+ items.slice(0,150).forEach(x=>{const a=el("article",null,box,"card"+(used.includes(x.id)?" used":""));el("p",x.t,a);const r=el("div",null,a,"row");el("small",CATS[x.c]+(used.includes(x.id)?" · ব্যবহৃত":""),r);
+  const on=fav.includes(x.id);btn(on?"♥":"♡",r,()=>{fav=on?fav.filter(i=>i!==x.id):[...fav,x.id];save("fav",fav);list()},on).setAttribute("aria-label","পছন্দ");
+  const c=btn("কপি",r,()=>copy(x.t,c));
+  btn("ছবিতে",r,()=>{S.cap=x.t;$("cap").value=x.t;snap();go(1)});
+  const u=used.includes(x.id);btn(u?"✓ ব্যবহৃত":"ব্যবহৃত?",r,()=>{used=u?used.filter(i=>i!==x.id):[...used,x.id];save("used",used);list()},u);
+  if(x.id[0]==="m")btn("মুছুন",r,()=>{mine=mine.filter(m=>m.id!==x.id);save("mine",mine);list()});
+ });
+ if(items.length>150)el("p","প্রথম ১৫০টা দেখাচ্ছে। খুঁজে বা ক্যাটাগরি বেছে কমান।",box,"note");
+}
+function addMine(t,c){t=t.trim();if(!t)return false;if(findCap(t))return false;mine=[{id:"m"+Date.now()+Math.random(),c,t},...mine];save("mine",mine);list();return true}
+
+/* ---------- editor state ---------- */
+const W=1080,H=1920,cv=$("cv"),g=cv.getContext("2d");
+const D={font:"Hind Siliguri",size:42,col:"#141414",bar:"#d92d3a",glow:false,filter:"bw",fstr:70,blur:0,fsize:45,fx:.5,fy:.62,bright:0,contrast:0,zoom:100,pan:50,x:.1,y:.16,cap:"Move on?",x2:.1,y2:.30,cap2:"",wm:"",wmOn:false};
+const SIG=["font","size","col","bar","glow","filter","fstr","blur","fsize","bright","contrast","wm","wmOn"];
+let S=Object.assign({},D,load("draft",{}));
+let hist=[JSON.stringify(S)],hi=0,photos=[],pi=0,target="l1",guide=false,showOrig=false,photoLayer=null,boxes=[{w:0,h:0},{w:0,h:0}];
+function snap(){const j=JSON.stringify(S);if(j===hist[hi])return;hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>60)hist.shift();hi=hist.length-1;save("draft",S);$("undo").disabled=false}
+function restore(){S=Object.assign({},D,JSON.parse(hist[hi]));sync();rebuild()}
+const FILT=[["none","আসল"],["bw","সাদা-কালো"],["haze","ধোঁয়াটে"],["dark","গাঢ়"],["blue","হালকা নীল"]];
+const CT={img:[["fstr","স্টাইলের গাঢ়তা",0,100],["blur","পেছন ঝাপসা",0,100],["fsize","ফোকাসের আকার (পরিষ্কার অংশ)",15,90],["bright","উজ্জ্বলতা",-60,60],["contrast","কনট্রাস্ট",-50,60],["zoom","জুম",100,250],["pan","ছবি ডানে-বামে",0,100]],
+ txt:[["size","লেখার সাইজ",24,84]],sig:[]};
+function mk(host,list){list.forEach(([k,l,a,b])=>{const lb=el("label",l,host);const i=el("input",null,lb);i.type="range";i.min=a;i.max=b;i.id="r_"+k;i.oninput=()=>{S[k]=+i.value;(k==="size"?draw:k==="zoom"||k==="pan"?rebuild:rebuild)()};i.onchange=snap})}
+const fl=el("div",null,$("c_img"),"row");FILT.forEach(([k,n])=>{const b=btn(n,fl,()=>{S.filter=k;sync();rebuild();snap()},false);b.dataset.f=k});
+mk($("c_img"),CT.img);mk($("c_txt"),CT.txt);
+const cr=el("div",null,$("c_txt"),"row");
+[["col","লেখার রং"],["bar","দাগের রং"]].forEach(([k,n])=>{const l=el("label",n+" ",cr);l.style.margin=0;const i=el("input",null,l);i.type="color";i.id="r_"+k;i.oninput=()=>{S[k]=i.value;draw()};i.onchange=snap});
+const gl=el("label",null,cr);gl.style.margin=0;const gi=el("input",null,gl);gi.type="checkbox";gi.id="r_glow";gl.append(" সাদা আভা");gi.onchange=()=>{S.glow=gi.checked;draw();snap()};
+const wl=el("label","ওয়াটারমার্ক (নাম)",$("c_sig"));const wi=el("input",null,wl);wi.id="r_wm";wi.placeholder="যেমন: @rakib";wi.oninput=()=>{S.wm=wi.value;S.wmOn=!!wi.value;draw()};wi.onchange=snap;
+function sync(){for(const k of["size","fstr","blur","fsize","bright","contrast","zoom","pan"])$("r_"+k).value=S[k];
+ $("r_col").value=S.col;$("r_bar").value=S.bar;$("r_glow").checked=S.glow;$("r_wm").value=S.wm;$("cap").value=S.cap;$("cap2").value=S.cap2;
+ if([...$("font").options].some(o=>o.value===S.font))$("font").value=S.font;
+ document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===S.filter))}
+[["l1","লেখা ১"],["l2","লেখা ২"],["f","ফোকাস"]].forEach(([k,n])=>{const b=btn(n,$("target"),()=>{target=k;document.querySelectorAll("#target button").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()},k===target)});
+$("cap").oninput=e=>{S.cap=e.target.value;redraw()};$("cap").onchange=snap;
+$("cap2").oninput=e=>{S.cap2=e.target.value;redraw()};$("cap2").onchange=snap;
+
+/* fonts */
+const fonts=["Hind Siliguri","Anek Bangla","Noto Sans Bengali","Noto Serif Bengali","Tiro Bangla","Baloo Da 2","Galada","Atma","Mina","Alkatra"];
+const addFont=n=>{if(![...$("font").options].some(o=>o.value===n))el("option",n,$("font")).value=n};fonts.forEach(addFont);
+$("font").onchange=e=>{S.font=e.target.value;redraw();snap()};
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open("fonts",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>ok(r.result);r.onerror=no});
+async function useFont(n,buf){const f=new FontFace(n,buf);await f.load();document.fonts.add(f);addFont(n)}
+$("ff").onchange=async e=>{let ok=0,bad=0;for(const f of e.target.files){try{const n=f.name.replace(/\.[^.]+$/,"").replace(/["\\]/g,""),b=await f.arrayBuffer();await useFont(n,b);S.font=n;ok++;try{(await idb()).transaction("f","readwrite").objectStore("f").put(b,n)}catch{}}catch{bad++}}
+ $("fmsg").textContent=(ok?ok+"টা ফন্ট যোগ হয়েছে। ":"")+(bad?bad+"টা পড়া যায়নি (ANSI হলে চলবে না)।":"");sync();redraw();snap()};
+(async()=>{try{const r=(await idb()).transaction("f").objectStore("f").openCursor();r.onsuccess=async()=>{const c=r.result;if(!c){sync();redraw();return}const k=c.key,v=c.value;c.continue();try{await useFont(k,v);if(S.font===k){sync();redraw()}}catch{}}}catch{}})();
+
+/* ---------- rendering ---------- */
+function grade(p){
+ const d=p.getImageData(0,0,W,H),a=d.data,k=S.fstr/100,f=S.filter,ct=1+S.contrast/100,br=S.bright*1.6;
+ for(let i=0;i<a.length;i+=4){let r=a[i],gg=a[i+1],b=a[i+2];
+  if(f!=="none"){const l=.299*r+.587*gg+.114*b;let v=l;
+   if(f==="bw"){v=(l-128)*(1+.3*k)+128+10*k;if(v>170)v+=(255-v)*.2*k}
+   else if(f==="haze"){v=(l-128)*(1-.28*k)+128+28*k}
+   else if(f==="dark"){v=(l-128)*(1+.5*k)+128-35*k}
+   else if(f==="blue"){v=l+8*k}
+   r=gg=b=v;if(f==="blue"){r=v*(1-.2*k);b=v*(1+.12*k)+8*k}}
+  if(ct!==1||br){r=(r-128)*ct+128+br;gg=(gg-128)*ct+128+br;b=(b-128)*ct+128+br}
+  a[i]=r<0?0:r>255?255:r;a[i+1]=gg<0?0:gg>255?255:gg;a[i+2]=b<0?0:b>255?255:b}
+ p.putImageData(d,0,0)}
+function blurred(src,amt){let c=src,f=Math.max(2,Math.round(amt/5));for(let n=0;n<2;n++){const s=document.createElement("canvas");s.width=Math.max(8,W/f|0);s.height=Math.max(8,H/f|0);const x=s.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(c,0,0,s.width,s.height);c=s;f=Math.max(1.5,f/2)}
+ const o=document.createElement("canvas");o.width=W;o.height=H;const x=o.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(c,0,0,W,H);return o}
+function rebuild(){
+ photoLayer=document.createElement("canvas");photoLayer.width=W;photoLayer.height=H;const p=photoLayer.getContext("2d",{willReadFrequently:true}),im=photos[pi];
+ if(im){const s=Math.max(W/im.width,H/im.height)*S.zoom/100,w=im.width*s,h=im.height*s;p.drawImage(im,(W-w)*S.pan/100,(H-h)/2,w,h)}
+ else{const gr=p.createLinearGradient(0,0,0,H);gr.addColorStop(0,"#e8e9ea");gr.addColorStop(.55,"#cfd2d4");gr.addColorStop(1,"#6d7173");p.fillStyle=gr;p.fillRect(0,0,W,H)}
+ if(im)grade(p);
+ if(im&&S.blur>0){const b=blurred(photoLayer,S.blur*1.4+8),m=document.createElement("canvas");m.width=W;m.height=H;const x=m.getContext("2d"),R=W*S.fsize/100,cx=S.fx*W,cy=S.fy*H;
+  const gr=x.createRadialGradient(cx,cy,R*.45,cx,cy,R*1.25);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,1)");x.fillStyle=gr;x.fillRect(0,0,W,H);
+  const bx=b.getContext("2d");bx.globalCompositeOperation="destination-in";bx.drawImage(m,0,0);p.drawImage(b,0,0)}
+ draw()}
+function drawText(c,txt,x0,y0,fs,i){
+ const lines=txt.split("\n");c.font=`${fs}px "${S.font}", sans-serif`;
+ const wide=Math.max(1,...lines.map(l=>c.measureText(l).width));if(wide+fs*.45+8>W-40){fs=fs*(W-40)/(wide+fs*.45+8)*.98;c.font=`${fs}px "${S.font}", sans-serif`}
+ c.textBaseline="middle";const lh=fs*1.45,pad=fs*.45,w=Math.max(...lines.map(l=>c.measureText(l).width))+pad+8,h=lines.length*lh;boxes[i]={w,h};
+ const x=Math.max(10,Math.min(x0*W,W-w-10)),y=Math.max(10,Math.min(y0*H,H-h-10));
+ c.fillStyle=S.bar;c.fillRect(x,y,Math.max(4,fs*.1),h);c.save();if(S.glow){c.shadowColor="#fff";c.shadowBlur=fs*.35}
+ c.fillStyle=S.col;lines.forEach((l,j)=>c.fillText(l,x+pad,y+lh*(j+.5)));c.restore()}
+function layers(c){if(S.cap.trim())drawText(c,S.cap,S.x,S.y,S.size,0);if(S.cap2.trim())drawText(c,S.cap2,S.x2,S.y2,S.size*.85,1);
+ if(S.wmOn&&S.wm){c.save();c.font='34px "Hind Siliguri",sans-serif';c.textAlign="right";c.textBaseline="alphabetic";c.globalAlpha=.65;c.fillStyle="#fff";c.shadowColor="#000";c.shadowBlur=6;c.fillText(S.wm,W-40,H-50);c.restore()}}
+function draw(){
+ if(!photoLayer){rebuild();return}
+ if(showOrig&&photos[pi]){const im=photos[pi],s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);return}
+ g.drawImage(photoLayer,0,0);layers(g);
+ if(target==="f"){g.save();g.strokeStyle="#d92d3a";g.lineWidth=5;g.setLineDash([24,16]);g.beginPath();g.arc(S.fx*W,S.fy*H,W*S.fsize/100,0,7);g.stroke();g.restore()}
+ if(guide){g.fillStyle="rgba(217,45,58,.22)";g.fillRect(0,0,W,190);g.fillRect(0,H-430,W,430);g.fillRect(W-170,800,170,690);g.fillStyle="#141414";g.font='34px "Hind Siliguri",sans-serif';g.textBaseline="alphabetic";g.fillText("লাল অংশে লেখা ঢাকা পড়তে পারে",40,H-380)}}
+async function redraw(){try{await document.fonts.load(`${S.size}px "${S.font}"`,S.cap||"অ")}catch{}draw()}
+function exportCanvas(){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.drawImage(photoLayer,0,0);layers(x);return c}
+
+/* ---------- interaction ---------- */
+const ptr=new Map();let drag=null,pinch=null;
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size===2){const[a,b]=[...ptr.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:S.zoom};drag=null}
+ else{const[x,y]=pt(e);const k=target==="f"?["fx","fy"]:target==="l2"?["x2","y2"]:["x","y"];drag={k,dx:x-S[k[0]],dy:y-S[k[1]]}}};
+cv.onpointermove=e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinch&&ptr.size===2){const[a,b]=[...ptr.values()];S.zoom=Math.max(100,Math.min(250,Math.round(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d)));$("r_zoom").value=S.zoom;rebuild();return}
+ if(!drag)return;const[x,y]=pt(e),[kx,ky]=drag.k,bi=target==="l2"?1:0;
+ if(target==="f"){S.fx=Math.max(0,Math.min(1,x-drag.dx));S.fy=Math.max(0,Math.min(1,y-drag.dy));rebuild()}
+ else{S[kx]=Math.max(0,Math.min(x-drag.dx,1-boxes[bi].w/W));S[ky]=Math.max(0,Math.min(y-drag.dy,1-boxes[bi].h/H));draw()}};
+cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(!ptr.size){drag=null;snap()}};
+$("orig").onpointerdown=()=>{showOrig=true;draw()};["onpointerup","onpointerleave","onpointercancel"].forEach(k=>$("orig")[k]=()=>{showOrig=false;draw()});
+$("undo").onclick=()=>{if(hi>0){hi--;restore()}};$("redo").onclick=()=>{if(hi<hist.length-1){hi++;restore()}};
+$("photo").onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;photos=[];
+ for(const f of fs){try{photos.push(await new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{ok(i)};i.onerror=no;i.src=u}))}catch{}}
+ pi=0;pager();rebuild();if(!photos.length)$("out").textContent="ছবি খোলা গেল না। JPG বা PNG দিন।"};
+function pager(){$("pager").hidden=photos.length<2;$("saveall").hidden=photos.length<2;$("pcount").textContent=(pi+1)+" / "+photos.length}
+$("prev").onclick=()=>{pi=(pi+photos.length-1)%photos.length;pager();rebuild()};$("next").onclick=()=>{pi=(pi+1)%photos.length;pager();rebuild()};
+$("guide")&&0;
+const gb=btn("TikTok প্রিভিউ",$("pager").parentNode,()=>{guide=!guide;gb.setAttribute("aria-pressed",guide);draw()},false);$("orig").after(gb);
+const fb=btn("ফাঁকা জায়গা খোঁজো",$("pager").parentNode,()=>{draw();const a=photoLayer.getContext("2d").getImageData(0,0,W,H).data;let best=null;const bw=Math.ceil(boxes[0].w),bh=Math.ceil(boxes[0].h),dk=S.col<"#777777";
+ for(let y=210;y+bh<H-440;y+=50)for(let x=40;x+bw<W-40;x+=40){let n=0,s=0,q=0;for(let j=y;j<y+bh;j+=12)for(let i=x;i<x+bw;i+=12){const v=a[(j*W+i)*4+1];n++;s+=v;q+=v*v}const m=s/n,sc=Math.sqrt(Math.max(0,q/n-m*m))+(dk?255-m:m)*.25;if(!best||sc<best.sc)best={sc,x,y}}
+ if(best){S.x=best.x/W;S.y=best.y/H;draw();snap()}},null);$("orig").after(fb);
+
+/* ---------- save / share ---------- */
+async function blobOf(c){return new Promise(r=>c.toBlob(r,"image/png"))}
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
+function markUsed(){const x=findCap(S.cap);if(x&&!used.includes(x.id)){used.push(x.id);save("used",used);list()}}
+async function show(blob,msg){const o=$("out");o.replaceChildren();el("p",msg,o,"note");const im=el("img",null,o);im.alt="তৈরি ছবি";im.src=URL.createObjectURL(blob)}
+$("savep").onclick=async()=>{await redraw();const b=await blobOf(exportCanvas());download(b,"caption-photo.png");markUsed();show(b,"সেভ না হলে নিচের ছবিটা চেপে ধরে রাখুন।")};
+$("share").onclick=async()=>{await redraw();const b=await blobOf(exportCanvas()),f=new File([b],"caption.png",{type:"image/png"});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});markUsed();return}catch(e){if(e.name==="AbortError")return}}
+ download(b,"caption-photo.png");show(b,"শেয়ার এই ফোনে চালু নেই, তাই সেভ করা হয়েছে।")};
+$("saveall").onclick=async()=>{const keep=pi;for(let i=0;i<photos.length;i++){pi=i;pager();rebuild();await new Promise(r=>setTimeout(r,150));download(await blobOf(exportCanvas()),`caption-${i+1}.png`);await new Promise(r=>setTimeout(r,400))}pi=keep;pager();rebuild();markUsed()};
+$("savet").onclick=async()=>{await redraw();const f=document.createElement("canvas");f.width=W;f.height=H;layers(f.getContext("2d"));
+ const bs=[0,1].map(i=>({i,x:Math.max(10,Math.min([S.x,S.x2][i]*W,W-boxes[i].w-10)),y:Math.max(10,Math.min([S.y,S.y2][i]*H,H-boxes[i].h-10))}));
+ const x0=Math.max(0,Math.min(...bs.map(b=>b.x))-30),y0=Math.max(0,Math.min(...bs.map(b=>b.y))-30),x1=Math.min(W,Math.max(...bs.map(b=>b.x+boxes[b.i].w))+30),y1=Math.min(H,Math.max(...bs.map(b=>b.y+boxes[b.i].h))+30);
+ const c=document.createElement("canvas");c.width=x1-x0;c.height=y1-y0;c.getContext("2d").drawImage(f,-x0,-y0);const b=await blobOf(c);download(b,"caption-text.png");show(b,"CapCut-এ Overlay হিসেবে বসান।")};
+$("draft").onclick=()=>{save("draft",S);$("out").textContent="খসড়া সেভ হয়েছে (ছবি ছাড়া, লেখা ও স্টাইল)। পরেরবার খুললে ফিরে আসবে।"};
+$("tpl").onclick=()=>{save("sig",Object.fromEntries(SIG.map(k=>[k,S[k]])));$("tmsg").textContent="সিগনেচার সেভ হয়েছে"};
+$("tpl2").onclick=()=>{const s=load("sig",null);if(!s){$("tmsg").textContent="আগে সিগনেচার সেভ করুন";return}Object.assign(S,s);sync();rebuild();snap();$("tmsg").textContent="সিগনেচার বসেছে"};
+
+/* ---------- AI ---------- */
+const MODEL="claude-haiku-5-5";
+$("key").value=load("key","");
+$("savekey").onclick=()=>{save("key",$("key").value.trim());$("kmsg").textContent="সেভ হয়েছে"};
+$("clearkey").onclick=()=>{save("key","");$("key").value="";$("kmsg").textContent="মুছে গেছে"};
+async function ai(content,sys){const key=load("key","");if(!key)throw Error("আগে API Key সেভ করুন");
+ const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:MODEL,max_tokens:1200,system:sys,messages:[{role:"user",content}]})});
+ const j=await r.json();if(!r.ok)throw Error(j.error?.message||"AI ত্রুটি");
+ const t=j.content.map(b=>b.text||"").join(""),m=t.match(/\{[\s\S]*\}/);if(!m)throw Error("উত্তর বোঝা যায়নি");return JSON.parse(m[0]).captions||[]}
+const SYS='তুমি বাংলা ক্যাপশন লেখক। শুধু JSON দাও: {"captions":["..."]}। প্রতিটা ছোট, মৌলিক, দুই লাইনে (লাইন ভাঙতে \\n), শেষে -/ এবং ভাবের সাথে মিল রেখে ১-২টা ইমোজি। গান, কবিতা বা অন্যের লেখা কপি করবে না।';
+async function runAI(content){const r=$("res");r.replaceChildren();el("p","AI কাজ করছে…",r,"note");
+ try{const l=(await ai(content,SYS)).filter(t=>typeof t==="string");r.replaceChildren();if(!l.length)el("p","কোনো ক্যাপশন পাওয়া যায়নি।",r,"note");
+  l.forEach(t=>{const a=el("article",null,r,"card");el("p",t,a);const b=btn("লিস্টে যোগ",a,()=>{b.textContent=addMine(t,+$("mcat").value)?"যোগ হয়েছে":"আগেই আছে"})})}
+ catch(e){r.replaceChildren();el("p",e.message||"AI এখন উত্তর দিতে পারেনি",r,"note")}}
+$("gen").onclick=()=>runAI("বাংলায় ৫টা নতুন ক্যাপশন লেখো। বিষয়: "+($("topic").value.trim()||CATS[+$("mcat").value]));
+const b64=c=>c.toDataURL("image/jpeg",.8).split(",")[1];
+$("shot").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const i=new Image();i.onload=()=>{const s=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;c.getContext("2d").drawImage(i,0,0,c.width,c.height);
+ runAI([{type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64(c)}},{type:"text",text:"এই স্ক্রিনশটে ব্যবহারকারীর নিজের লেখা ক্যাপশন থাকলে হুবহু তুলে captions তালিকায় দাও। গানের কথা বা কবিতা হলে খালি তালিকা দাও।"}])};i.src=URL.createObjectURL(f)};
+$("photocap").onclick=()=>{if(!photos[pi]){$("res").textContent="আগে এডিটরে ছবি দিন";return}const c=document.createElement("canvas");c.width=540;c.height=960;c.getContext("2d").drawImage(photoLayer,0,0,540,960);
+ runAI([{type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64(c)}},{type:"text",text:"এই ছবির ভাবের সাথে মানানসই ৩টা নতুন বাংলা ক্যাপশন লেখো।"}])};
+
+/* ---------- backup ---------- */
+$("exp").onclick=()=>download(new Blob([JSON.stringify({mine,fav,used,sig:load("sig",null)})],{type:"application/json"}),"mon-er-kotha-backup.json");
+$("imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());mine=d.mine||[];fav=d.fav||[];used=d.used||[];save("mine",mine);save("fav",fav);save("used",used);if(d.sig)save("sig",d.sig);list();$("bmsg").textContent="ফেরত এসেছে"}catch{$("bmsg").textContent="ফাইল পড়া যায়নি"}};
+
+/* ---------- misc ---------- */
+[["গাছের পাশে","ডাল ধরে দূরে তাকান। ক্যামেরা কোমরের উচ্চতায় রাখুন।","লেখা: গাছের উল্টো পাশের আকাশে"],["নদী বা পুকুরপাড়","পেছন ফিরে দাঁড়ান, হাত পেছনে রাখুন।","লেখা: ওপরের ফাঁকা আকাশে"],["ইটের দেয়াল","কাঁধ হেলান দিয়ে পাশে তাকান।","লেখা: দেয়ালের দিকে, সাদা আভা চালু রেখে"],["ছাদের রেলিং","কনুই ভর দিয়ে হালকা হেলান দিন।","লেখা: মাথার ওপরে ডান পাশে"],["হাঁটার মুহূর্ত","ধীরে হাঁটুন, বন্ধুকে পরপর কয়েকটা ছবি তুলতে বলুন।","লেখা: যেদিকে হাঁটছেন সেই ফাঁকা অংশে"],["বসা অবস্থায়","নিচু বেঞ্চ বা সিঁড়িতে বসে নিচের দিকে তাকান।","লেখা: ওপরের এক-তৃতীয়াংশে"]]
+.forEach(p=>{const a=el("article",null,$("poses"),"card");el("h2",p[0],a).style.marginTop=0;el("p",p[1],a);el("small",p[2],a)});
+CATS.forEach((c,i)=>el("option",c,$("mcat")).value=i);
+$("add").onclick=()=>{const ok=addMine($("mine").value,+$("mcat").value);$("amsg").textContent=ok?"যোগ হয়েছে":"খালি বা আগেই আছে";if(ok)$("mine").value=""};
+$("rnd").onclick=()=>{const p=[...mine,...base].filter(x=>!used.includes(x.id));const x=p[Math.floor(Math.random()*p.length)];if(!x)return;$("q").value=x.t.split("\n")[0].slice(0,12);cat=-1;list()};
+function go(i){[0,1,2,3].forEach(n=>$("s"+n).hidden=n!==i);$("nav").replaceChildren();["ক্যাপশন","এডিটর","পোজ","যোগ / AI"].forEach((n,j)=>btn(n,$("nav"),()=>go(j),i===j));if(i===1){sync();rebuild()}scrollTo(0,0)}
+$("q").oninput=list;
+if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+$("undo").disabled=true;sync();list();go(0);
+
+</script></body></html>
