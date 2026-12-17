@@ -1,12 +1,12 @@
 {
- "name": "মনের কথা ক্যাপশন",
- "short_name": "মনের কথা",
+ "name": "Caption By Rakib",
+ "short_name": "Caption By Rakib",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#101010",
- "theme_color": "#101010",
+ "background_color": "#050a1d",
+ "theme_color": "#050a1d",
  "icons": [
   {
    "src": "icon-192.png",
