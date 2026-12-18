@@ -36,7 +36,7 @@ nav button{border:0;background:transparent;flex:1;padding:6px 4px}nav button[ari
 <section id="s0">
 <input id="q" type="search" placeholder="ক্যাপশন খুঁজুন" aria-label="ক্যাপশন খুঁজুন">
 <div class="row" id="chips"></div>
-<div class="row"><button id="rnd">🎲 র‍্যান্ডম একটা</button><small id="cnt"></small></div>
+<div class="row"><select id="vmin" aria-label="ভিউ" style="width:auto"><option value="0">সব ভিউ</option><option value="1000">১K+</option><option value="10000">১০K+</option><option value="50000">৫০K+</option><option value="100000">১ লাখ+</option></select><button id="rnd">🎲 র‍্যান্ডম একটা</button><small id="cnt"></small></div>
 <div id="list"></div>
 </section>
 
@@ -47,6 +47,8 @@ nav button{border:0;background:transparent;flex:1;padding:6px 4px}nav button[ari
 <div class="row" id="pager" hidden><button id="prev">◀</button><small id="pcount"></small><button id="next">▶</button></div>
 <div class="row"><small>টানবেন যেটা:</small><div class="row" id="target" style="margin:0"></div></div>
 <p class="note">এক আঙুলে টানলে সরবে, দুই আঙুলে ছবি বড়-ছোট হবে।</p>
+<details><summary>হুক লাইন ও আমার স্টাইল</summary><div class="row" id="hooks"></div><div class="row"><button class="main" id="mystyle">আমার স্টাইল প্রিসেট</button></div></details>
+<details><summary>ফন্ট প্রিভিউ</summary><div id="fprev"></div></details>
 <details open><summary>ছবির স্টাইল</summary><div id="c_img"></div></details>
 <details><summary>প্রথম লেখা</summary><label>ক্যাপশন<textarea id="cap" rows="3"></textarea></label><div id="c_txt"></div></details>
 <details><summary>দ্বিতীয় লেখা (যেমন Move on?)</summary><label>ক্যাপশন<textarea id="cap2" rows="2"></textarea></label></details>
@@ -69,11 +71,13 @@ nav button{border:0;background:transparent;flex:1;padding:6px 4px}nav button[ari
 <input id="key" type="password" placeholder="API Key (Gemini AIza... or sk-ant-...)" autocomplete="off" aria-label="API Key">
 <div class="row"><button id="savekey">Key সেভ</button><button id="clearkey">মুছুন</button><small id="kmsg"></small></div>
 <p class="note">Key শুধু এই ফোনেই থাকে। কারও সাথে অ্যাপ বা ফোন শেয়ার করলে আগে মুছে দিন। ব্যবহারের টাকা আপনার অ্যাকাউন্ট থেকে কাটে।</p>
+<select id="tone" aria-label="টোন"><option value="my">আমার স্টাইলে</option><option value="rom">রোমান্টিক</option><option value="sad">স্যাড</option><option value="fun">ফানি ও ফ্লেক্স</option><option value="att">অ্যাটিটিউড</option><option value="isl">ইসলামিক</option></select>
 <input id="topic" placeholder="কী নিয়ে? যেমন: বন্ধুত্ব" aria-label="বিষয়">
 <div class="row"><button class="main" id="gen">AI দিয়ে ৫টা বানাও</button>
 <label class="file">স্ক্রিনশট থেকে লেখা পড়ো<input id="shot" type="file" accept="image/*"></label>
 <button id="photocap">এডিটরের ছবি দেখে সাজেস্ট</button></div>
 <div id="res" aria-live="polite"></div>
+<h2>পরিসংখ্যান</h2><div id="stats"></div>
 <h2>ব্যাকআপ</h2>
 <div class="row"><button id="exp">ফাইলে সেভ</button><label class="file">ফাইল থেকে ফেরত আনুন<input id="imp" type="file" accept=".json"></label><small id="bmsg"></small></div>
 </section>
@@ -81,7 +85,7 @@ nav button{border:0;background:transparent;flex:1;padding:6px 4px}nav button[ari
 <nav id="nav"></nav>
 
 <script>
-const CATS=["বিচ্ছেদ","ভালোবাসা","বন্ধুত্ব","জীবন","একাকীত্ব","অপেক্ষা","পরিবার","ইসলামিক","ফ্লেক্স ও মজা"];
+const CATS=["বিচ্ছেদ","ভালোবাসা","বন্ধুত্ব","জীবন","একাকীত্ব","অপেক্ষা","পরিবার","ইসলামিক","ফ্লেক্স ও মজা","সিগারেট ও দুঃখ","মামা ও বন্ধু","টাকা ও অভাব","বাবা-মা","শুভ সকাল ও দিন","দেশ ও সমাজ"];
 const RAW=[
 [0,"কিছু মানুষ চলে যায়,\nঅভ্যাসটা থেকে যায়-/💔🕊️"],[0,"তুমি নেই, তবু ফোনটা বাজলে\nআগে তোমার নামটাই খুঁজি-/😅❤️‍🩹"],[0,"ভুলে গেছি বলি ঠিকই,\nমনে রাখার কথাটা কাউকে বলি না-/🖤🕊️"],
 [0,"শেষ দেখাটা জানলে\nআরেকটু তাকিয়ে থাকতাম-/🥀🕊️"],[0,"তুমি ফিরে এলে হয়তো জায়গা পাবে,\nকিন্তু আগের মতো আমি আর পাবে না-/🖤"],[0,"হারিয়ে ফেলার চেয়েও কষ্টের\nহলো হারানোর পরও খুঁজে যাওয়া-/💔"],
@@ -145,6 +149,113 @@ const btn=(t,p,f,on)=>{const b=el("button",t,p);b.type="button";if(on!=null)b.se
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const base=[...RAW.map((c,i)=>({id:"b"+i,c:c[0],t:c[1]})),...TRAW.map((c,i)=>({id:"t"+i,c:c[0],t:c[1]}))];
+const XRAW=[
+[7,"ব্যক্তি আমিটা প্রকৃত নেশাখোর,\nতবে প্রথম কাতারের পাঁচ ওয়াক্ত\nনামাজের মুসল্লি! :)",41700],
+[3,"-কারো কোন দোষ নেই,আমি\nনিজের দোষেই ধ্বংস..!",1700000],
+[3,"সময় কত অদ্ভুত'\nভালো হলে থামতেই চায় না, আর\nখারাপ হলে কাটতেই চায় না:)",4065],
+[3,"সময়..!",1530],
+[2,"শত্রুর সাথেও একসঙ্গে বসে খাওয়া\nদাওয়া করি আর তুমি আমাকে মানুষ\nচিনাও:)",3420],
+[10,"আমাদের দুর্দিনে আল্লাহ পাক\nএমন কিছু মানুষ পাঠান যাদের\nসাথে আমাদের কোন রক্তের\nসম্পর্ক নেই:)",1272],
+[8,"এমন মারা মারুম ডাক্তারও\nকনফিউজ হইবে কই সেলাই\nকরবো:)",3938],
+[9,"আমি পুলা বিড়ি কিনে আবার\nবানাইয়া খাই:)",23700],
+[9,"তাহার দেয়া ফুল\nপচে তামাক হয়ে গেছে:)",66800],
+[9,"তোমার অবহেলায়, আমি এক\nজীবন্ত ধূমপায়ী:)",5924],
+[10,"যখন কাউরে না পাবি তখন আমারে\nডাক দিস, রক্ত বেইচা সঙ্গ দিমো:)",89200],
+[14,"১৬ ই ডিসেম্বর\nআমাদের বিজয় দিবস:)",434200],
+[3,"দায়িত্ব তো আর কুয়াশার ভোর\nচিনেনা:)",34700],
+[0,"সেথায় ভালো আছো তো তুমি পাখি?",15300],
+[10,"আমাগো বন্ধুর থেকে ভাইয়ের\nসংখ্যা বেশি:)",75900],
+[4,"Bhai.\nওরে আমি না আমার রুহ পর্যন্ত\nMiss করে:)",16100],
+[14,"পুলাপান সব রাস্তায় নামরে\nবিড়ির দাম আবারও বাইড়া\nগেলো:)",35000],
+[11,"বাপের টাকায় বিলাসিতা করা\nগেলেও নিজের টাকায় একটা নাপা\nকিনা দায়:)",57800]
+,[6,"ঘরে ঢুকেই 'মা' বলে ডাক দেওয়ায় যে অপ্রত্যাশিত শান্তি তা আর কিছুতেই নেই",3124],
+[4,"প্রসঙ্গ যখন কারো প্রিয় হওয়ার\" তখন আমি প্রথমেই বাদ..!!",188600],
+[0,"তুমি বরং তোমার মতো একটা জীবনসঙ্গী খুঁজে নিও আমার মতো মানুষ তোমার পাশে মানায় না:)",7613],
+[4,"চোখের নিচে লেপ্টে আছে আস্ত জীবনের গল্প, কিন্তু মানুষ নাম দিয়েছে ডার্ক-সার্কেল",33400],
+[0,"যখন তার প্রতি আমার ভালোবাসা গভীর হলো..তখন তার ব্যবহার বদলে গেলো",60200],
+[3,"আজ যা প্রয়োজন ছিল তা পেলাম না- কাল তা বহুগুণে ফিরে এলেও মূল্যহীন!",21100],
+[4,"যখন তোমার মনে হবে তোমার কেউ নেই,তুমি একা,তখন তুমি আমার দিকে তাকিয়ো.!",142600],
+[3,"সময় মানুষকে বড্ড ব্যথা দেয়, তাই তো ঘড়িতে ফুল নয় কাটা থাকে!",76000],
+[3,"বেকারদের শখ নেই, বেকারদের প্রিয় মানুষ নেই, বেকারদের পরিবার নেই।",24000],
+[0,"move on?\nসে যদি কখনো আমার ID খোঁজে তাই আমি এখনও Username পরিবর্তন করি নাই!",12600],
+[6,"পরিবারের সকলের আদরের সেই ছেলেটা আজ সকলের কাছে কেবল-ই অভিশাপের পাত্র..!!",93900],
+[0,"সে বলেছিলো আমি তাকে ভালোবাসিনি\" অথচ সে কোনো কালে জানতেই পারবে না কতটা গভীর ছিলো তাকে পাওয়ার আকাঙ্ক্ষা",5866],
+[3,"আমার মতো ভাগ্য নিয়ে,আর কেউ না জন্মাক",6234],
+[5,"যেই ফুলের স্পর্শে ক্ষত মুছে যায়,, সেই ফুলের দেখা নেই বহুদিন",27900],
+[0,"আমাদের আবার দেখা হবে ঠিকই তবে অপরিচিত দুটো মানুষের মতো!",23000],
+[0,"পাশে থাকবে বলা মানুষটাও আজ অন্যের পাশে আয়েস করে ঘুমায়!",6178],
+[1,"কে বলেছে যেমন করবে তেমন মিলবে,তাহলে ভালোবাসার বদলে ভালোবাসা কেনো মিলেনা",197200],
+[11,"গরিবের মেয়ে অনেক সুন্দর হতে পারে, কিন্তু গরিবের ছেলে কখনো সুন্দর হতে পারে না",50800],
+[3,"জেদ কন্ট্রোল করতে না পারা মানুষটাও আজ একটা হাসি দিয়ে ধৈর্য ধরে নেয়",279800],
+[0,"কি উপমা দিবো তোমায় ..! প্রতারক,নাকি পরী ? ধরতে গেলে আহত , আর ভুলতে গেলে মরি..!",46900],
+[0,"মায়া লাগে না তাই-না \"কেমনে লাগবে, আমি তো এক মুঠো চুড়িও দিতে পারিনি কখনো..!",50700],
+[11,"বাবা গরিব হলে ছেলেদের বড় হতে, অভিজ্ঞতা বা বয়স, কোনটাই লাগে না.!!",17100],
+[0,"তবে আপনি ছাড়া আমাকে আর কেউ বেহায়া অপবাদ টা দিতে পারবেনা..!",89800],
+[1,"তোমার সাথে কথা বলার ইচ্ছা আর তোমাকে এক নজর দেখার ইচ্ছা আমার কোনদিন ফুরাবে না",31300],
+[0,"আঘাত পেয়েও কখনো কাঁদিনি, কেঁদেছিলাম শুধু তুমি চলে যাওয়ার পর..",12100],
+[0,"আত্মাকে মেরে দেহ বাঁচিয়ে রেখেছি- তবু তুমি সুখে থেকো এটাই চেয়েছি",34600],
+[1,"সবচেয়ে ভয়ঙ্কর লোভ,তোমার ভালোবাসা পাওয়ার লোভ",14400],
+[1,"প্রেমিকার বিশ্বাস আর ইজ্জত বিলিয়ে দেওয়ার এই যুগে আমি, তার নামটা পর্যন্ত খুব যত্নে লুকিয়ে রেখেছি..",22100],
+[0,"তুমি যাকে ছুড়ে ফেলে দিলে অযত্নে, অবহেলা করে তাকেও কেউ জড়িয়ে ধরবে খুব যত্ন সহকারে!",27900],
+[0,"প্রিয়জন হওয়ার সাধ মিটে গেছে প্রয়োজন হলে ডাক দিও আবার অভিনয় করার সুযোগ দিব",21300],
+[1,"বুঝলে প্রেয়সী\" প্রেমিক'রা ত্যাগ করতে জানে দেহ লোভী তো কাপুরুষ..!",69900],
+[0,"পছন্দের কোনো কিছুই তো জীবনে পাইনি \" তাহলে তোমাকে কিভাবে পাবো :)",74400],
+[0,"আপনার কি একটুও মায়া হয় না আমার জন্য",10200],
+[0,"পাখি যখন অন্ধ ছিলো চক্ষু দিলাম তাহারে,পাখি এখন দেখতে পায় অন্ধ বলে আমার.!",5035],
+[0,"বিচ্ছেদের পর প্রেমিকা সুন্দর হয়ে যায় আর প্রেমিক ধ্বংস হয়ে যায়..!",31400],
+[0,"বোকা নারী সঠিক মানুষ কে কষ্ট দেয়,আর ভুল মানুষের কাছে তার ইজ্জত বিলিয়ে দেয়..!",65800],
+[1,"সুন্দর হইলে প্রেম হয় না! যার সঙ্গে প্রেম হয় তাকেই সুন্দর লাগে",55100],
+[0,"বর্তমানে ~সে অন্য কারো সঙ্গি হলেও অতীতে সে কিন্তু একান্তই আমার ছিল.!",13100],
+[1,"তোমাকে দূর থেকে দেখা আর,ভালোবাসা ছাড়া আমার আর কোনো অধিকার নেই..!",38200],
+[4,"নিজেকে কখনো কারও কাছে প্রিয় হয়ে ওঠার মতো মানুষ বলে মনে হয়নি.",11900],
+[0,"তুমি যতটা সহজে ছেড়ে গেছো আমি ততটাই কঠিনভাবে তোমায় মনে রেখেছি..",18200],
+[3,"যে পাই সে সব পায়,যে পায়না সে কিছুই পায়না",107900],
+[0,"তবে আমি কিন্তু তোমার মনের মতো হওয়ার কম চেষ্টা করিনি:)",46500],
+[0,"তুমি সুখি হও তোমায় ভালো থাকতে দেখা আমার স্বপ্ন",15900],
+[0,"যারে রাখতে পারিনি জিবনে- তারে আজও ভালোবাসি গোপনে",42400],
+[0,"সময় বদলেছে, কিন্তু তোমার প্রতি অনুভূতি বদলায়নি!",7213],
+[1,"মানুষের পিছনে যা হাঁটে তার নাম ছায়া,, মানুষ যার পিছনে হাঁটে তার নাম মায়া..!",31800],
+[0,"শখের নারী অন্য পুরুষের পাশে, বোকা প্রেমিক নেশা করে হাসে..!",73400],
+[0,"উপসংহার যদি বিচ্ছেদ হয় ,তবে সূচনা কেন এত রঙিন হয়..!",14200],
+[0,"এত আপন ভেবেছিলাম যারে সে কখনো বুঝেনি আমারে",12600],
+[0,"আমাকে ঠকাইয়া যারে দিলা মন সে যেনো করে তোমার মনের যতন",16000],
+[3,"সময়ের কাছে জানতে চেয়েছিলাম, আমার অপরাধ কি ছিলো ! সময় হেসে বললো তুমি অল্প সময়ে সবাইকে আপন ভেবে নেও..",21500],
+[0,"তুমি অন্য করো সাথে সুখি থাকো, তোমার সুখ আমি দুর থেকেই দেখে নিবো..!",55100],
+[3,"একটা বেকার ছেলে আর একটা, কালো মেয়ে জানে\" বাস্তবতা কী!",58000],
+[3,"মানুষ সবার আগে তাই হারায় যা সে সবচেয়ে বেশি আগলে রাখতে চায়",16200],
+[11,"পকেট খালি থাকার দিনগুলো আর\" কঠিন সময়ের অপমান গুলা পুরুষ কখনোও ভুলে নাহ..!!",6880],
+[0,"এতো মায়া কইরা. এতো যত্ন নিয়ে,ভালোবাসলাম কি তোমায় হারানোর জন্য..",12600],
+[3,"আমার কোন ভরসা নাই, আমি অন্যকে সঠিক পথ দেখায় নিজেই ভুল পথে চলে যাই..!!",54800],
+[0,"দেখাও নেই, কথাও নেই — অথচ মনেও পড়ে, মনও পুড়ে",80500],
+[0,"শুধু ছেড়ে যাওয়াকেই ঠকানো বলে না,, পাশে থেকে মিথ্যা আশা দিয়ে অভিনয় করাটাকেও ঠকানো বলে ..",28800],
+[3,"বয়স যত বাড়বে ততোই বুঝবেন, স্বার্থ আর অর্থ ছাড়া কেউ কারো না..!",265800],
+[0,"তবে তুমি মনে রেখো তুমিই সেই প্রথম নারী যার জন্য আমি কেঁদেছিলাম..!",78000],
+[3,"রঙিন এই শহরে সব পেলেও.. বিশ্বাসী মানুষ পাওয়া খুব কঠিন",103200],
+[3,"সময় \"মানুষকে তাই বানায়\" দেয় যা সে \"কখনো\" হতে চায়নি...!",16900],
+[4,"আমার ভিতরে এমন কিছু নাই যে, যার কারনে মানুষ আমাকে মিস করবে..",14600],
+[4,"যে যন্ত্রণা গুলো বুকে পুষে রেখেছি, তার প্রভাব আমার চেহারায় ফুটে উঠছে",140400],
+[4,"ফুলের মত মনটা পাথর হয়ে গেছে,আর কি চাও তোমরা..",20200],
+[1,"আমার কাছে থাকা সবচেয়ে মূল্যবান জিনিস হচ্ছে তোমার ছবি যা তোমার চেয়েও আমি বেশি দেখি",31300],
+[3,"Luck ?\nযা চাই তাই সবার আগে হাড়াই",10700],
+[1,"তোমার চোখ দুটো যেন উজ্জ্বল নক্ষত্র,যার গভীরতা মাপতে শুধু আমি কেন গবেষকরাও ব্যর্থ",82200],
+[3,"আমরা ছেলে মানুষ জনাব আমরা বিনা দোয়েই দোষী আবার কষ্ট পেলেও হাসি",54200],
+[0,"তবে এটা সত্যি যে, তোমার প্রেমই ছিলো আমার ধ্বংসের কারণ",33600],
+[9,"বোকা মেয়ে আমি যেই ছেলে সিগারেট ছাড়বো বলে ছাড়তে পারি নাই,সেই আমি কিভাবে তোমাকে ছাড়বো",6457],
+[0,"যে আমাকে হারিয়ে ফেলার ভয়ে কেঁদেছিল তাকেও হারিয়ে যেতে দেখছি",47800],
+[0,"ছেড়ে যাওয়া ট্রেন কীভাবে বুঝবে স্টেশনে বসে থাকা যাত্রীর অবস্থা..!",79100],
+[0,"শখের নারির জন্য কান্না করা পুরুষ জানে মায়া কতটা ভয়ংকর...!",234900],
+[0,"যাকে রাখতে পারিনি জীবনে তাকে আজও রেখেছি Gallery তে খুব যত্নে",120000],
+[0,"সময়ের সাথে কত কিছুই বদলে যায়, শুধু নির্দিষ্ট একটা মানুষের প্রতি মায়াটা একই রয়ে যায়",27900],
+[0,"অতি প্রিয় মানুষ কুয়াশার মত দেখা যায় কিন্তু ছোঁয়া যায় না!",84700],
+[3,"কারো পছন্দ হওয়াটা সহজ, কিন্তু সব সময় পছন্দের হয়ে থাকাটা কঠিন..!",45000]
+
+];
+const wrp=t=>{if(t.includes("\n")||t.length<27)return t;const L=[];let c="";t.split(" ").forEach(w=>{if(c&&(c+" "+w).length>26){L.push(c);c=w}else c=c?c+" "+w:w});L.push(c);return L.join("\n")};
+const nk=s=>s.replace(/[^\p{L}\p{M}\p{N}]/gu,""),VW0={};
+XRAW.forEach((c,i)=>{const e=base.find(b=>nk(b.t)===nk(c[1]));if(e)VW0[e.id]=c[2];else{base.push({id:"x"+i,c:c[0],t:wrp(c[1])});VW0["x"+i]=c[2]}});
+let views=load("views",{});const vw=x=>views[x.id]??VW0[x.id]??0;
+const fmtV=n=>n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?(n/1e3).toFixed(1).replace(".0","")+"K":""+n;
+
 let fav=load("fav",[]),mine=load("mine",[]),used=load("used",[]),cat=-1;
 const norm=s=>s.replace(/\s+/g,"").normalize();
 const findCap=t=>[...mine,...base].find(x=>norm(x.t)===norm(t));
@@ -152,20 +263,20 @@ const findCap=t=>[...mine,...base].find(x=>norm(x.t)===norm(t));
 function copy(t,b){const f=()=>b.textContent="লেখা চেপে ধরে কপি করুন";try{navigator.clipboard.writeText(t).then(()=>b.textContent="কপি হয়েছে",f)}catch{f()}}
 function list(){
  $("chips").replaceChildren();
- ["সব",...CATS,"♥ পছন্দ","অব্যবহৃত"].forEach((n,i)=>btn(n,$("chips"),()=>{cat=i-1;list()},cat===i-1));
+ ["সব",...CATS,"♥ পছন্দ","অব্যবহৃত","🔥 হিট"].forEach((n,i)=>btn(n,$("chips"),()=>{cat=i-1;list()},cat===i-1));
  const q=$("q").value.trim().normalize(),box=$("list");box.replaceChildren();
- const A=CATS.length,items=[...mine,...base].filter(x=>(cat<0||(cat===A?fav.includes(x.id):cat===A+1?!used.includes(x.id):x.c===cat))&&x.t.normalize().includes(q));
+ const A=CATS.length;let items=[...mine,...base].filter(x=>(cat<0||(cat===A?fav.includes(x.id):cat===A+1?!used.includes(x.id):cat===A+2?vw(x)>0:x.c===cat))&&x.t.normalize().includes(q)&&vw(x)>=(+$("vmin").value||0));if(cat===A+2)items.sort((a,b)=>vw(b)-vw(a));
  $("cnt").textContent=items.length+"টা ক্যাপশন";
  if(!items.length)el("p",cat===A&&!q?"ক্যাপশনের ♡ চাপলে এখানে জমা হবে।":"কিছু পাওয়া যায়নি।",box,"note");
- items.slice(0,150).forEach(x=>{const a=el("article",null,box,"card"+(used.includes(x.id)?" used":""));el("p",x.t,a);const r=el("div",null,a,"row");el("small",CATS[x.c]+(x.id[0]==="t"?" · সংগ্রহ":"")+(used.includes(x.id)?" · ব্যবহৃত":""),r);
+ items.slice(0,150).forEach(x=>{const a=el("article",null,box,"card"+(used.includes(x.id)?" used":""));el("p",x.t,a);const r=el("div",null,a,"row");el("small",CATS[x.c]+("tx".includes(x.id[0])?" · সংগ্রহ":"")+(vw(x)?" · 👁 "+fmtV(vw(x)):"")+(used.includes(x.id)?" · ব্যবহৃত":""),r);
   const on=fav.includes(x.id);btn(on?"♥":"♡",r,()=>{fav=on?fav.filter(i=>i!==x.id):[...fav,x.id];save("fav",fav);list()},on).setAttribute("aria-label","পছন্দ");
   const c=btn("কপি",r,()=>copy(x.t,c));
   btn("ছবিতে",r,()=>{S.cap=x.t;$("cap").value=x.t;snap();go(1)});
   const u=used.includes(x.id);btn(u?"✓ ব্যবহৃত":"ব্যবহৃত?",r,()=>{used=u?used.filter(i=>i!==x.id):[...used,x.id];save("used",used);list()},u);
-  if(x.id[0]==="m")btn("মুছুন",r,()=>{mine=mine.filter(m=>m.id!==x.id);save("mine",mine);list()});
+  btn("👁 ভিউ",r,()=>{const v=prompt("ভিউ সংখ্যা (যেমন 12500)",vw(x)||"");if(v!==null){views[x.id]=+v.replace(/[^\d]/g,"")||0;save("views",views);list()}});if(x.id[0]==="m")btn("মুছুন",r,()=>{mine=mine.filter(m=>m.id!==x.id);save("mine",mine);list()});
  });
  if(items.length>150)el("p","প্রথম ১৫০টা দেখাচ্ছে। খুঁজে বা ক্যাটাগরি বেছে কমান।",box,"note");
- if(items.some(x=>x.id[0]==="t"))el("p","সংগ্রহ করা ক্যাপশন অন্য ক্রিয়েটরদের লেখা। নিজের ব্যবহারে ঠিক আছে; পোস্ট করলে ক্রেডিট দিন বা অনুমতি নিন।",box,"note");
+ if(items.some(x=>"tx".includes(x.id[0])))el("p","সংগ্রহ করা ক্যাপশন অন্য ক্রিয়েটরদের লেখা। নিজের ব্যবহারে ঠিক আছে; পোস্ট করলে ক্রেডিট দিন বা অনুমতি নিন।",box,"note");
 }
 function addMine(t,c){t=t.trim();if(!t)return false;if(findCap(t))return false;mine=[{id:"m"+Date.now()+Math.random(),c,t},...mine];save("mine",mine);list();return true}
 
@@ -310,20 +421,33 @@ async function ai(content,sys){const key=load("key","");if(!key)throw Error("আ
  const j=await r.json();if(!r.ok)throw Error(j.error?.message||"AI ত্রুটি");
  const t=j.content.map(b=>b.text||"").join(""),m=t.match(/\{[\s\S]*\}/);if(!m)throw Error("উত্তর বোঝা যায়নি");return JSON.parse(m[0]).captions||[]}
 const SYS='তুমি বাংলা ক্যাপশন লেখক। শুধু JSON দাও: {"captions":["..."]}। প্রতিটা ছোট, মৌলিক, দুই লাইনে (লাইন ভাঙতে \\n), শেষে -/ এবং ভাবের সাথে মিল রেখে ১-২টা ইমোজি। গান, কবিতা বা অন্যের লেখা কপি করবে না।';
-async function runAI(content){const r=$("res");r.replaceChildren();el("p","AI কাজ করছে…",r,"note");
- try{const l=(await ai(content,SYS)).filter(t=>typeof t==="string");r.replaceChildren();if(!l.length)el("p","কোনো ক্যাপশন পাওয়া যায়নি।",r,"note");
+async function runAI(content,sys){const r=$("res");r.replaceChildren();el("p","AI কাজ করছে…",r,"note");
+ try{const l=(await ai(content,sys||SYS)).filter(t=>typeof t==="string");r.replaceChildren();if(!l.length)el("p","কোনো ক্যাপশন পাওয়া যায়নি।",r,"note");
   l.forEach(t=>{const a=el("article",null,r,"card");el("p",t,a);const b=btn("লিস্টে যোগ",a,()=>{b.textContent=addMine(t,+$("mcat").value)?"যোগ হয়েছে":"আগেই আছে"})})}
  catch(e){r.replaceChildren();el("p",e.message||"AI এখন উত্তর দিতে পারেনি",r,"note")}}
-$("gen").onclick=()=>runAI("বাংলায় ৫টা নতুন ক্যাপশন লেখো। বিষয়: "+($("topic").value.trim()||CATS[+$("mcat").value]));
+const TONES={my:"আমার নিজের স্টাইলে",rom:"রোমান্টিক",sad:"স্যাড ও মনখারাপের",fun:"ফানি ও ফ্লেক্সের",att:"অ্যাটিটিউডের",isl:"ইসলামিক ও বিনয়ী"};
+const SYS2='তুমি বাংলা ক্যাপশন লেখক। শুধু JSON দাও: {"captions":["..."]}। প্রতিটা ২-৪ ছোট লাইনে (\\n দিয়ে ভাঙো), চলিত ও কথ্য ভাষায় (মামা-টোন চলবে), শেষে :) এবং ১-২টা ইমোজি। গান, কবিতা বা উদাহরণ হুবহু কপি করবে না।';
+$("gen").onclick=()=>{const t=$("tone").value,ex=[...mine,...base].filter(x=>vw(x)>=20000||x.id[0]==="m").sort(()=>Math.random()-.5).slice(0,8).map(x=>x.t.replace(/\n/g," / "));
+ runAI("বাংলায় ৫টা নতুন ক্যাপশন লেখো। টোন: "+TONES[t]+"। বিষয়: "+($("topic").value.trim()||CATS[+$("mcat").value])+(t==="my"&&ex.length?"। আমার ক্যাপশনের উদাহরণ (এই ধরনের টোন): "+ex.join(" | "):""),SYS2)};
 const b64=c=>c.toDataURL("image/jpeg",.8).split(",")[1];
 $("shot").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const i=new Image();i.onload=()=>{const s=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;c.getContext("2d").drawImage(i,0,0,c.width,c.height);
  runAI([{type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64(c)}},{type:"text",text:"এই স্ক্রিনশটে ব্যবহারকারীর নিজের লেখা ক্যাপশন থাকলে হুবহু তুলে captions তালিকায় দাও। গানের কথা বা কবিতা হলে খালি তালিকা দাও।"}])};i.src=URL.createObjectURL(f)};
 $("photocap").onclick=()=>{if(!photos[pi]){$("res").textContent="আগে এডিটরে ছবি দিন";return}const c=document.createElement("canvas");c.width=540;c.height=960;c.getContext("2d").drawImage(photoLayer,0,0,540,960);
  runAI([{type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64(c)}},{type:"text",text:"এই ছবির ভাবের সাথে মানানসই ৩টা নতুন বাংলা ক্যাপশন লেখো।"}])};
 
+/* ---------- hooks, preset, preview, stats ---------- */
+const HOOKS=["FLEX?","LOYALTY?","LUCK?","CHANGE?","MOOD?"];
+const hookOf=t=>HOOKS.find(h=>t.startsWith(h+"\n"));
+HOOKS.forEach(h=>btn(h,$("hooks"),()=>{let t=S.cap;const o=hookOf(t);if(o)t=t.slice(o.length+1);S.cap=o===h?t:h+"\n"+t;$("cap").value=S.cap;redraw();snap()}));
+$("mystyle").onclick=()=>{Object.assign(S,{filter:"bw",fstr:80,bright:6,contrast:-8,blur:0,col:"#0b0b0b",bar:"rgba(0,0,0,0)",glow:false,size:38,x:.14,y:.4});sync();rebuild();snap()};
+function fprev(){const b=$("fprev");b.replaceChildren();[...$("font").options].forEach(o=>{const a=el("article",null,b,"card");const p=el("p",(S.cap||"ক্যাপশন").split("\n").pop().slice(0,40),a);p.style.fontFamily='"'+o.value+'",sans-serif';btn(o.value,a,()=>{S.font=o.value;sync();redraw();snap()})})}
+$("fprev").closest("details").ontoggle=fprev;
+function stats(){const b=$("stats");b.replaceChildren();const all=[...mine,...base];el("p","মোট "+all.length+"টা ক্যাপশন, ব্যবহৃত "+used.length+"টা, ভিউসহ "+all.filter(vw).length+"টা।",b);
+ CATS.forEach((n,i)=>{const a=all.filter(x=>x.c===i);if(!a.length)return;const v=a.filter(vw),avg=v.length?Math.round(v.reduce((t,x)=>t+vw(x),0)/v.length):0;el("div",n+": "+a.length+"টা"+(avg?" · গড় ভিউ "+fmtV(avg):""),b,"note")})}
+
 /* ---------- backup ---------- */
-$("exp").onclick=()=>download(new Blob([JSON.stringify({mine,fav,used,sig:load("sig",null)})],{type:"application/json"}),"caption-by-rakib-backup.json");
-$("imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());mine=d.mine||[];fav=d.fav||[];used=d.used||[];save("mine",mine);save("fav",fav);save("used",used);if(d.sig)save("sig",d.sig);list();$("bmsg").textContent="ফেরত এসেছে"}catch{$("bmsg").textContent="ফাইল পড়া যায়নি"}};
+$("exp").onclick=()=>download(new Blob([JSON.stringify({mine,fav,used,views,sig:load("sig",null)})],{type:"application/json"}),"caption-by-rakib-backup.json");
+$("imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());mine=d.mine||[];fav=d.fav||[];used=d.used||[];views=d.views||{};save("views",views);save("mine",mine);save("fav",fav);save("used",used);if(d.sig)save("sig",d.sig);list();$("bmsg").textContent="ফেরত এসেছে"}catch{$("bmsg").textContent="ফাইল পড়া যায়নি"}};
 
 /* ---------- misc ---------- */
 [["গাছের পাশে","ডাল ধরে দূরে তাকান। ক্যামেরা কোমরের উচ্চতায় রাখুন।","লেখা: গাছের উল্টো পাশের আকাশে"],["নদী বা পুকুরপাড়","পেছন ফিরে দাঁড়ান, হাত পেছনে রাখুন।","লেখা: ওপরের ফাঁকা আকাশে"],["ইটের দেয়াল","কাঁধ হেলান দিয়ে পাশে তাকান।","লেখা: দেয়ালের দিকে, সাদা আভা চালু রেখে"],["ছাদের রেলিং","কনুই ভর দিয়ে হালকা হেলান দিন।","লেখা: মাথার ওপরে ডান পাশে"],["হাঁটার মুহূর্ত","ধীরে হাঁটুন, বন্ধুকে পরপর কয়েকটা ছবি তুলতে বলুন।","লেখা: যেদিকে হাঁটছেন সেই ফাঁকা অংশে"],["বসা অবস্থায়","নিচু বেঞ্চ বা সিঁড়িতে বসে নিচের দিকে তাকান।","লেখা: ওপরের এক-তৃতীয়াংশে"]]
@@ -331,8 +455,8 @@ $("imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text(
 CATS.forEach((c,i)=>el("option",c,$("mcat")).value=i);
 $("add").onclick=()=>{const ok=addMine($("mine").value,+$("mcat").value);$("amsg").textContent=ok?"যোগ হয়েছে":"খালি বা আগেই আছে";if(ok)$("mine").value=""};
 $("rnd").onclick=()=>{const p=[...mine,...base].filter(x=>!used.includes(x.id));const x=p[Math.floor(Math.random()*p.length)];if(!x)return;$("q").value=x.t.split("\n")[0].slice(0,12);cat=-1;list()};
-function go(i){[0,1,2,3].forEach(n=>$("s"+n).hidden=n!==i);$("nav").replaceChildren();["ক্যাপশন","এডিটর","পোজ","যোগ / AI"].forEach((n,j)=>btn(n,$("nav"),()=>go(j),i===j));if(i===1){sync();rebuild()}scrollTo(0,0)}
-$("q").oninput=list;
+function go(i){[0,1,2,3].forEach(n=>$("s"+n).hidden=n!==i);$("nav").replaceChildren();["ক্যাপশন","এডিটর","পোজ","যোগ / AI"].forEach((n,j)=>btn(n,$("nav"),()=>go(j),i===j));if(i===1){sync();rebuild()}if(i===3)stats();scrollTo(0,0)}
+$("q").oninput=list;$("vmin").onchange=list;
 document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));sweep();
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 $("undo").disabled=true;sync();list();go(0);
